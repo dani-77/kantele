@@ -188,6 +188,7 @@ autostart = [
 "Super+t" = "spawn amorphis --backend x11"
 "Super+x" = "spawn qsd77 -c atg session"
 "Super+y" = "spawn qsd77 -c atg wallpaper"
+"Super+i" = "spawn qsd77 -c atg dashboard"
 "XF86AudioMute" = "spawn qsd77 -c atg ipc call osd volumeMuteToggle"
 "Print" = 'spawn scrot "$HOME/shot.png"'
 "Super+n" = 'spawn env GDK_BACKEND=x11 /usr/share/quickshell/atg/monitor/d77-monitor cpu'
@@ -264,12 +265,13 @@ class WhiplashProfilesTest(unittest.TestCase):
             "Super+t": "spawn kantele-shell lock",
             "Super+x": "spawn kantele-shell session",
             "Super+y": "spawn kantele-shell wallpaper",
+            "Super+i": "spawn kantele-shell dashboard",
         })
 
     def test_replacing_keeps_the_rest_of_x11_keybinds(self):
         config = wl.Config(self.path)
         s = config.read()
-        self.assertEqual(len(wl.replace_shell_key_overrides(s)), 4)
+        self.assertEqual(len(wl.replace_shell_key_overrides(s)), 5)
         config.save(s)
         text = self.path.read_text()
         data = tomllib.loads(text)["x11"]["keybinds"]
