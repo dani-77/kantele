@@ -760,5 +760,6 @@ atg:launcher) run_qsd77 atg launcher ;;
 atg:wallpaper) run_qsd77 atg wallpaper ;;
 atg:session) run_qsd77 atg session ;;
 atg:lock) run_atg_lock ;;
-atg:dashboard | atg:ai) no_equivalent ATG ;;
+atg:dashboard) run_qsd77 atg dashboard ;;
+atg:ai) no_equivalent ATG ;;
 esac

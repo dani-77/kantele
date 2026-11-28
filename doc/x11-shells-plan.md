@@ -83,7 +83,7 @@ on both backends, and most of `[x11.keybinds]` stops being needed.
   | installed | `/usr/share/quickshell/atg` and `qs` |
   | launcher / session / wallpaper | `qsd77 -c atg <verb>` |
   | lock | `amorphis --backend x11`, never twice |
-  | dashboard | no equivalent yet (warns); the System Monitor keeps its own binding |
+  | dashboard | `qsd77 -c atg dashboard` (ATG 0.1.5+; see decision 4) |
   | ai | no equivalent (warns) |
 
 - **`start` on X11** starts the X11 choice. If ATG is already running, because
@@ -151,9 +151,11 @@ on both backends, and most of `[x11.keybinds]` stops being needed.
    the X11 choice set to `atg`.
 3. **Redundant `[x11.keybinds]` are replaced.** Kantele offers to rewrite them
    as the `kantele-shell <verb>` they duplicate, and shows the list first.
-4. **`dashboard`:** ATG has none yet, so the verb warns that there is no
-   equivalent. The System Monitor binding (`Super+n`, `d77-monitor cpu`) stays
-   as it is and is not replaced.
+4. **`dashboard`:** ATG had none at first, so the verb warned that there was no
+   equivalent. *Superseded:* ATG 0.1.5 has a dashboard, and the verb opens it
+   with `qsd77 -c atg dashboard`. Kantele now offers to rewrite an X11
+   override of `qsd77 -c atg dashboard` as `kantele-shell dashboard`. A
+   System Monitor override (`d77-monitor cpu`) is still left alone.
 5. **`lock` on X11 is Amorphis** (`amorphis --backend x11`), as in ATG's
    session menu.
 

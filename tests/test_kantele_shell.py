@@ -316,13 +316,16 @@ class KanteleShellTest(unittest.TestCase):
         self.assertEqual(self.x11("lock").returncode, 0)
         self.assertEqual(self.logged("amorphis"), [])
 
-    def test_atg_has_no_dashboard_or_ai(self):
+    def test_atg_dashboard(self):
         self.use_shell("atg")
-        for verb in ("dashboard", "ai"):
-            self.log.write_text("")
-            self.assertEqual(self.x11(verb).returncode, 0)
-            self.assertEqual(self.logged("qsd77"), [])
-            self.assertEqual(len(self.logged("notify-send")), 1)
+        self.assertEqual(self.x11("dashboard").returncode, 0)
+        self.assertEqual(self.logged("qsd77"), ["qsd77 -c atg dashboard"])
+
+    def test_atg_has_no_ai(self):
+        self.use_shell("atg")
+        self.assertEqual(self.x11("ai").returncode, 0)
+        self.assertEqual(self.logged("qsd77"), [])
+        self.assertEqual(len(self.logged("notify-send")), 1)
 
     def test_running_atg_is_found_on_x11(self):
         self.stub("pgrep", f"echo {self.x11_process()}; exit 0")

@@ -154,8 +154,9 @@ From a terminal, `kantele-shell` has `status`, `switch <shell>`, `keep`, `restor
 On X11, the shell is [ATG](https://github.com/d77void/ATG): on wmd77 and in
 Whiplash's X11 session. `kantele-shell` tells the session apart (an X display
 with no Wayland one, or `XDG_SESSION_TYPE=x11`) and sends its verbs to ATG
-there. `launcher`, `session` and `wallpaper` open ATG's panels, `lock` locks with
-Amorphis, and ATG has no `dashboard` or `ai`. The same `kantele-shell <verb>` keys
+there. `launcher`, `session`, `wallpaper` and `dashboard` open ATG's panels (the
+dashboard needs ATG 0.1.5 or later), `lock` locks with Amorphis, and ATG has no
+`ai`. The same `kantele-shell <verb>` keys
 work on both backends. The X11 choice is kept apart from the Wayland one, so
 whiplash keeps one of each.
 

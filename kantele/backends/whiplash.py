@@ -54,7 +54,7 @@ PROFILES = ("wayland", "x11")
 # [x11.keybinds] values that are ATG's own command for a kantele-shell verb.
 # kantele-shell reaches ATG on X11, so these can be written as the verb.
 _ATG_VERB_COMMANDS = (
-    (re.compile(r"^qsd77\s+-c\s+atg\s+(launcher|session|wallpaper)$"), None),
+    (re.compile(r"^qsd77\s+-c\s+atg\s+(launcher|session|wallpaper|dashboard)$"), None),
     (re.compile(r"^amorphis\s+--backend\s+x11$"), "lock"),
 )
 
