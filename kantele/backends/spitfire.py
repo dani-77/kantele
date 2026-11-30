@@ -48,8 +48,12 @@ MOD_NAMES = ("Mod4", "Ctrl", "Mod1", "Shift")
 _MOD_ALIASES = {"mod4": "Mod4", "super": "Mod4", "logo": "Mod4", "cmd": "Mod4",
                 "ctrl": "Ctrl", "control": "Ctrl", "mod1": "Mod1", "alt": "Mod1",
                 "shift": "Shift"}
-LAYOUTS = ("tile", "floating", "fibonacci", "monocle")
-COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+LAYOUTS = ("tile", "floating", "fibonacci", "monocle", "paper")
+# Other names spitfire takes for the same layouts (spitfire-config's
+# parse_layout_mode), shown as Kantele's own name.
+LAYOUT_ALIASES = {"scroller": "paper", "scrolling": "paper", "spiral": "fibonacci"}
+# #RRGGBB, or #RRGGBBAA (translucent; spitfire 0.9.0+).
+COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 KEYSYM_RE = re.compile(r"^[A-Za-z0-9_]+$")
 
 # Defaults mirror spitfire's own (spitfire-config, 0.5.x) for fields
@@ -65,6 +69,13 @@ SPECS: dict[str, list[Spec]] = {
         Spec(("snap",), "Snap dragged windows to edges (px, 0 = off)", "int", 32, 0, 500),
         Spec(("focus_follows_mouse",), "Focus follows the mouse", "bool", False),
         Spec(("output", "scale"), "Output scale", "float", 1.0, 1.0, 4.0),
+    ],
+    # spitfire 0.10+; older versions ignore both.
+    "Layout": [
+        Spec(("layout", "default"), "Layout every workspace starts in", "choice", "tile",
+             choices=LAYOUTS),
+        Spec(("scroller", "default_width"), "Paper layout: new column width (share of the screen)",
+             "float", 0.5, 0.05, 1.0),
     ],
     "Bar": [
         Spec(("bar", "enable"), "Show the built-in bar", "bool", False),
@@ -102,10 +113,13 @@ ACTIONS: dict[str, tuple[str, str | None]] = {
     "window.swap_next": ("Move window down the stack", None),
     "window.swap_prev": ("Move window up the stack", None),
     "window.toggle_scratchpad": ("Toggle scratchpad", None),
+    "window.toggle_fullscreen": ("Toggle fullscreen", None),
+    "window.cycle_width": ("Next column width (paper layout)", None),
     "workspace.focus": ("Go to workspace", "int"),
     "workspace.move_window": ("Move window to workspace", "int"),
     "workspace.next": ("Next workspace", None),
     "workspace.prev": ("Previous workspace", None),
+    "hotkeys": ("Show the hotkeys", None),
     "reload": ("Reload config", None),
     "quit": ("Quit spitfire", None),
     "none": ("Disabled (key goes to the window)", None),
@@ -162,6 +176,8 @@ def entry_from_bind(b: Bind) -> dict:
     e: dict = {"mods": b.mods, "key": b.key, "action": b.action}
     kind = ACTIONS[b.action][1]
     a = b.arg.strip()
+    if b.action != "none":
+        e["title"] = ACTIONS[b.action][0] + (f": {a}" if a else "")
     if kind in ("cmd", "layout"):
         e["arg"] = a
     elif kind == "int":
@@ -189,7 +205,7 @@ def _arg_error(b: Bind) -> str | None:
             float(a)
         except ValueError:
             return f"{b.action} needs a number such as 0.05 or -0.05"
-    if kind == "layout" and a not in LAYOUTS:
+    if kind == "layout" and LAYOUT_ALIASES.get(a, a) not in LAYOUTS:
         return "layout must be " + ", ".join(LAYOUTS)
     if kind is None and a:
         return f"{b.action} takes no argument"
@@ -281,7 +297,7 @@ if what == "return" then
 else
   local s = {}
   for _, k in ipairs({ "border", "gaps", "anim", "blur", "keyboard", "output",
-                       "bar", "focus_follows_mouse", "snap" }) do
+                       "bar", "focus_follows_mouse", "snap", "layout", "scroller" }) do
     s[k] = rawget(spitfire, k)
   end
   io.write(enc({ settings = s, binds = binds }))
@@ -316,6 +332,9 @@ local actions = {
   ["window.swap_next"] = function() spitfire.window.swap_next() end,
   ["window.swap_prev"] = function() spitfire.window.swap_prev() end,
   ["window.toggle_scratchpad"] = function() spitfire.window.toggle_scratchpad() end,
+  ["window.toggle_fullscreen"] = function() spitfire.window.toggle_fullscreen() end,
+  ["window.cycle_width"] = function() spitfire.window.cycle_width() end,
+  hotkeys = function() spitfire.hotkeys() end,
   ["workspace.focus"] = function(a) spitfire.workspace.focus(a) end,
   ["workspace.move_window"] = function(a) spitfire.workspace.move_window(a) end,
   ["workspace.next"] = function() spitfire.workspace.next() end,
@@ -332,7 +351,9 @@ for _, k in ipairs(keys) do
   local f = actions[k.action]
   if f then
     local a = k.arg
-    spitfire.bind(k.mods, k.key, function() f(a) end)
+    -- The title shows in spitfire's hotkey overlay (0.10+; older versions
+    -- ignore a 4th argument).
+    spitfire.bind(k.mods, k.key, function() f(a) end, k.title)
   end
 end
 
@@ -351,6 +372,15 @@ def render_overrides(s: Settings) -> str:
     return (HEADER + "local settings = " + lua_literal(tree) + "\n\n"
             + "local keys = " + lua_literal(keys) + "\n\n"
             + "local shell_autostart = " + lua_literal(s.shell_autostart) + "\n" + _APPLY)
+
+
+def _normalize_layouts(values: dict) -> None:
+    """config.lua may name a layout as spitfire's alias ("scroller"):
+    show it as the name Kantele offers ("paper")."""
+    v = values.get(("layout", "default"))
+    if isinstance(v, str):
+        v = v.lower()
+        values[("layout", "default")] = LAYOUT_ALIASES.get(v, v)
 
 
 # ── config ───────────────────────────────────────────────────────────────
@@ -380,6 +410,7 @@ class Config:
                 where = f"line {line}: {lines[line - 1].strip()}"
             s.base_binds.append(Bind(combo_of(str(b.get("mods", "")), str(b.get("key", ""))),
                                      "lua", where))
+        _normalize_layouts(s.base)
         s.values = dict(s.base)
         if self.overrides_path.exists():
             mine = _run_lua(self.overrides_path, skip=False, what="return") or {}
@@ -387,6 +418,7 @@ class Config:
                 v = get_path(mine.get("settings") or {}, spec.path)
                 if v is not None:
                     s.values[spec.path] = coerce(spec, v)
+            _normalize_layouts(s.values)
             s.binds = [bind_from_entry(e) for e in mine.get("keys") or []
                        if isinstance(e, dict)]
             s.shell_autostart = bool(mine.get("shell_autostart"))
@@ -410,7 +442,9 @@ def validate(s: Settings) -> list[str]:
     for spec in ALL_SPECS:
         v = s.values.get(spec.path)
         if spec.kind == "color" and not COLOR_RE.match(str(v)):
-            errs.append(f"{spec.label}: '{v}' is not a #RRGGBB color.")
+            errs.append(f"{spec.label}: '{v}' is not a #RRGGBB or #RRGGBBAA color.")
+        elif spec.kind == "choice" and v not in spec.choices:
+            errs.append(f"{spec.label}: '{v}' must be one of {', '.join(spec.choices)}.")
     seen: set[str] = set()
     for b in s.binds:
         combo = normalize_combo(b.combo)

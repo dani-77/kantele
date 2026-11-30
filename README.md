@@ -94,7 +94,12 @@ stand-in `spitfire` table that records settings and bindings without doing
 anything.
 
 Pages: **Windows** (borders, gaps, snap, focus follows mouse, output scale),
-**Bar**, **Keyboard**, **Effects** (animation, blur), **Keybindings** and **Shell**.
+**Bar**, **Keyboard**, **Effects** (animation, blur), **Layout** (the layout every
+workspace starts in, the paper layout's column width), **Keybindings** and
+**Shell**. Colors may be `#RRGGBBAA` (translucent, spitfire 0.9.0+). Kantele's
+keybindings carry a title, so they show in spitfire's hotkey overlay; the
+Layout page, the `paper` layout and the fullscreen, column-width and hotkeys
+actions need spitfire 0.10 (older versions ignore them).
 **Save and apply** runs `spitfirectl reload`.
 
 ### whiplash

@@ -85,9 +85,33 @@ class SpitfireBackendTest(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), cfg)
         self.assertEqual(c2.overrides_path.read_bytes(), ovr)
 
+    def test_layout_settings_and_new_actions(self):
+        # config.lua may use spitfire's alias "scroller"; Kantele shows "paper".
+        self.path.write_text(SAMPLE + 'spitfire.layout.default = "scroller"\n')
+        c = spitfire.Config(self.path)
+        s = c.read()
+        self.assertEqual(s.values[("layout", "default")], "paper")
+        self.assertEqual(s.values[("scroller", "default_width")], 0.5)  # default
+        s.values[("layout", "default")] = "monocle"
+        s.values[("scroller", "default_width")] = 0.6
+        s.binds = [spitfire.Bind("Mod4+r", "window.cycle_width"),
+                   spitfire.Bind("Mod4+Shift+f", "window.toggle_fullscreen"),
+                   spitfire.Bind("Mod4+Shift+slash", "hotkeys"),
+                   spitfire.Bind("Mod4+Ctrl+p", "layout.set", "paper")]
+        self.assertEqual(spitfire.validate(s), [])
+        c.save(s)
+        eff = self.effective()
+        self.assertEqual(eff["settings"]["layout"]["default"], "monocle")
+        self.assertEqual(eff["settings"]["scroller"], {"default_width": 0.6})
+        text = c.overrides_path.read_text()
+        self.assertIn('"Next column width (paper layout)"', text)  # overlay title
+        self.assertIn('"Set layout: paper"', text)
+        s.values[("layout", "default")] = "grid"
+        self.assertIn("must be one of", "\n".join(spitfire.validate(s)))
+
     def test_validate(self):
         s = spitfire.Config(self.path).read()
-        s.values[("bar", "bg")] = "#11223344"   # spitfire takes #RRGGBB only
+        s.values[("bar", "bg")] = "#1122"   # neither #RRGGBB nor #RRGGBBAA
         s.binds = [spitfire.Bind("Mod4+x", "layout.set", "grid"),
                    spitfire.Bind("Hyper+x", "quit"),
                    spitfire.Bind("Mod4+y", "workspace.focus", "a"),
