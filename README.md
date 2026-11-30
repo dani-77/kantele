@@ -133,7 +133,10 @@ On wasp, spitfire and whiplash, the **Shell** tab picks which d77 shell runs:
 [fabric-d77](https://github.com/dani-77/fabric-d77),
 [helium-d77](https://github.com/dani-77/helium-d77) or
 [Frost](https://github.com/dani-77/frost). Each compositor keeps its own
-choice. With nothing chosen, it keeps whatever it came with. A shell that isn't
+choice. With nothing chosen, it keeps whatever it came with. [pmMac](https://github.com/d77void/pmMac)
+isn't one of these: when `config.lua` starts it (the d77void pmMac edition loads
+pmMac's `spitfire-pmmac.lua`), the tab warns that a shell chosen there would
+run next to pmMac. A shell that isn't
 installed can be installed from the tab: with `pkexec xbps-install` on Void, which
 needs a polkit agent running and the d77 repository, and with `paru` or `yay` in a
 terminal on Arch.

@@ -383,7 +383,13 @@ class ShellTab(QWidget):
             return (f"{shellctl.wmd77_startup_script()} starts a shell by itself, so that "
                     "shell runs whatever is chosen here. For this choice to decide, start "
                     "it there with `kantele-shell start` instead.")
-        return (f"{self.page.cfg.path.name} also starts a shell by itself. Remove that "
+        name = self.page.cfg.path.name
+        if shellctl.config_loads_pmmac(self.page.cfg.path):
+            return (f"{name} starts pmMac (through pmMac's spitfire-pmmac.lua), which "
+                    "Kantele doesn't switch: a shell chosen here would run next to it. "
+                    f"To use another shell, remove that line from {name}; pmMac's "
+                    "shortcuts and window look go with it.")
+        return (f"{name} also starts a shell by itself. Remove that "
                 "entry, or it will run instead of the one chosen here.")
 
     def _config_starts_a_shell(self) -> bool:

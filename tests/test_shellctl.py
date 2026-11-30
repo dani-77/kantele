@@ -35,8 +35,19 @@ class ConfigStartsAShellTest(unittest.TestCase):
                      '{ "fabric-d77" },',
                      '"helium-shell",',
                      '{ "frost", "run" },',
-                     '"frost run",'):
+                     '"frost run",',
+                     'dofile("/usr/share/quickshell/pmmac/spitfire-pmmac.lua")',
+                     '"pmmac run",'):
             self.assertTrue(self.check(line), line)
+
+    def test_pmmac_is_told_apart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.lua"
+            path.write_text('dofile("/usr/share/quickshell/pmmac/spitfire-pmmac.lua")\n')
+            self.assertTrue(shellctl.config_loads_pmmac(path))
+            path.write_text('-- dofile("/usr/share/quickshell/pmmac/spitfire-pmmac.lua")\n'
+                            '{ "qsd77", "run", "-c", "utumno" },\n')
+            self.assertFalse(shellctl.config_loads_pmmac(path))
 
     def test_what_is_not_starting_one(self):
         for line in ('-- { "qsd77", "run", "-c", "utumno" },',
@@ -44,7 +55,9 @@ class ConfigStartsAShellTest(unittest.TestCase):
                      'bind({ "super" }, "t", "spawn", { cmd = { "qsd77", "-c", "utumno", "locker" } })',
                      'bind({ "super" }, "p", "spawn", { cmd = { "fabric-d77-signal", "USR1" } })',
                      'bind({ "super" }, "z", "spawn", { cmd = { "frost", "lock" } })',
-                     '{ "swayidle", "-w", "timeout", "300", "kantele-shell lock" },'):
+                     '{ "swayidle", "-w", "timeout", "300", "kantele-shell lock" },',
+                     '"swayidle -w timeout 600 \'pmmac lock\'",',
+                     'spitfire.bind("Mod4", "x", function() spitfire.spawn("qsd77 session -c pmmac") end)'):
             self.assertFalse(self.check(line), line)
 
     def test_a_missing_file(self):

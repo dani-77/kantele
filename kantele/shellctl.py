@@ -60,11 +60,18 @@ def shells_for(backend: str) -> dict[str, str]:
     """SHELLS, only those that run on `backend` ("wayland" or "x11")."""
     return {name: label for name, label in SHELLS.items() if BACKEND[name] == backend}
 
+# pmMac's spitfire file starts the shell and adds its shortcuts and look; the
+# pmMac edition's config.lua loads it with dofile().
+PMMAC_START = re.compile(r"""\bpmmac["',\s]+run\b|\bspitfire-pmmac\.lua\b""")
+
 # How a config.lua would start one of the shells by itself, once comments are gone.
 _STARTS_SHELL = re.compile(
     r"""qsd77["',\s]+run|\bqs["',\s]+-c\b|\bfabric-d77\b(?!-signal)|\bhelium-shell\b|\bfrost["',\s]+run\b"""
     # ATG as whiplash-session and wmd77's startup.sh start it: qs -n -d -c atg
-    r"""|\bqs\b(?:\s+-\S+)*\s+(?:-c|--config)[\s=]atg\b""")
+    r"""|\bqs\b(?:\s+-\S+)*\s+(?:-c|--config)[\s=]atg\b"""
+    # pmMac (not one of Kantele's shells): `pmmac run`, or loading its
+    # spitfire-pmmac.lua, which starts it.
+    + "|" + PMMAC_START.pattern)
 
 
 def installed(shell: str) -> bool:
@@ -178,6 +185,16 @@ def config_starts_a_shell(path: Path) -> bool:
     comment = "#" if path.suffix == ".toml" else "--"
     code = (line.split(comment, 1)[0] for line in lines)
     return any(_STARTS_SHELL.search(line) for line in code)
+
+
+def config_loads_pmmac(path: Path) -> bool:
+    """True if config.lua starts pmMac (see PMMAC_START), so the warning can say
+    what removing it takes away."""
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return False
+    return any(PMMAC_START.search(line.split("--", 1)[0]) for line in lines)
 
 
 def _autostart(settings, backend: str) -> list[str]:
