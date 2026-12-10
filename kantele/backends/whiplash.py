@@ -58,7 +58,7 @@ _ATG_VERB_COMMANDS = (
     (re.compile(r"^amorphis\s+--backend\s+x11$"), "lock"),
 )
 
-LAYOUTS = ("tall", "wide", "full")
+LAYOUTS = ("tall", "wide", "full", "scroll")
 MODS = {"alt": "Alt", "mod1": "Alt", "super": "Super", "logo": "Super", "win": "Super",
         "mod4": "Super", "ctrl": "Ctrl", "control": "Ctrl", "shift": "Shift"}
 MOD_CHOICES = ("Alt", "Super", "Ctrl", "Shift")
@@ -83,6 +83,8 @@ TOUCHPAD_DEFAULTS: dict[str, object] = {
     "tap": True, "tap_and_drag": True, "drag_lock": True, "natural_scroll": False,
     "disable_while_typing": True, "speed": 0.0, "accel_profile": "default",
     "click_method": "default"}
+# [scroller]: the scroll layout's new-column width and cycle-width's steps.
+SCROLLER_DEFAULTS: dict[str, object] = {"default_width": 0.5, "widths": [0.333, 0.5, 0.667]}
 
 # action -> (description, argument kind). Kinds: None, "command", "workspace",
 # "layout", "ratio", "screen", "scratchpad". Mirrors actionNames in Settings.hs.
@@ -104,14 +106,16 @@ ACTIONS: dict[str, tuple[str, str | None]] = {
     "workspace-prev": ("Previous workspace (wraps)", None),
     "layout": ("Switch to a layout", "layout"),
     "next-layout": ("Next layout", None),
-    "master-ratio": ("Grow/shrink the master area", "ratio"),
+    "master-ratio": ("Grow/shrink the master area (scroll: the column)", "ratio"),
     "toggle-float": ("Float / tile the window", None),
     "fullscreen": ("Toggle fullscreen", None),
     "focus-screen": ("Focus next/previous screen", "screen"),
     "move-to-screen": ("Move window to next/previous screen", "screen"),
     "toggle-scratchpad": ("Show / hide a scratchpad", "scratchpad"),
+    "cycle-width": ("Scroll layout: next column width", None),
+    "maximize-column": ("Scroll layout: full-width column and back", None),
 }
-HINTS = {"command": "command to run", "workspace": "1-9", "layout": "tall, wide or full",
+HINTS = {"command": "command to run", "workspace": "1-9", "layout": "tall, wide, full or scroll",
          "ratio": "e.g. +0.05 or -0.05", "screen": "next or prev",
          "scratchpad": "scratchpad name"}
 
@@ -149,6 +153,9 @@ DEFAULT_BINDS: list[Bind] = [
     Bind("Mod+t", "layout", "tall"),
     Bind("Mod+w", "layout", "wide"),
     Bind("Mod+m", "layout", "full"),
+    Bind("Mod+c", "layout", "scroll"),
+    Bind("Mod+r", "cycle-width"),
+    Bind("Mod+f", "maximize-column"),
     Bind("Mod+space", "next-layout"),
     Bind("Mod+Shift+space", "toggle-float"),
     Bind("Mod+e", "fullscreen"),
@@ -205,6 +212,9 @@ class Settings:
     autostart: list[str] | None = None
     keyboard: dict[str, object] = field(default_factory=lambda: dict(KEYBOARD_DEFAULTS))
     touchpad: dict[str, object] = field(default_factory=lambda: dict(TOUCHPAD_DEFAULTS))
+    scroller: dict[str, object] = field(
+        default_factory=lambda: {k: (list(v) if isinstance(v, list) else v)
+                                 for k, v in SCROLLER_DEFAULTS.items()})
     rules: list[Rule] = field(default_factory=list)
     scratchpads: list[Scratchpad] = field(default_factory=list)
     gestures: list[Gesture] = field(default_factory=list)
@@ -373,7 +383,8 @@ class Config:
                 s.border[k] = _plain(border[k])
         if "autostart" in d:
             s.autostart = [str(c) for c in d["autostart"]]
-        for name, target in (("keyboard", s.keyboard), ("touchpad", s.touchpad)):
+        for name, target in (("keyboard", s.keyboard), ("touchpad", s.touchpad),
+                             ("scroller", s.scroller)):
             table = d.get(name, {})
             for k in target:
                 if k in table:
@@ -428,7 +439,8 @@ class Config:
             _set_list(d, "autostart", s.autostart)
 
         for name, values, defaults in (("keyboard", s.keyboard, KEYBOARD_DEFAULTS),
-                                       ("touchpad", s.touchpad, TOUCHPAD_DEFAULTS)):
+                                       ("touchpad", s.touchpad, TOUCHPAD_DEFAULTS),
+                                       ("scroller", s.scroller, SCROLLER_DEFAULTS)):
             existing = d.get(name)
             if isinstance(existing, Table):
                 for k in defaults:
@@ -537,6 +549,12 @@ def check_action(action: str, arg: str, s: Settings) -> str | None:
     return None
 
 
+def _fraction(v) -> bool:
+    """A width whiplash's [scroller] takes: 0.05..1 (a whole 1 too)."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and 0.05 <= v <= 1 \
+        and (isinstance(v, float) or v == 1)
+
+
 def validate(s: Settings) -> list[str]:
     """Problems whiplash would reject, as readable messages."""
     errs: list[str] = []
@@ -556,7 +574,7 @@ def validate(s: Settings) -> list[str]:
         errs.append("At least one layout is needed.")
     for l in layouts:
         if str(l).lower() not in LAYOUTS:
-            errs.append(f"Unknown layout '{l}' (tall, wide, full).")
+            errs.append(f"Unknown layout '{l}' (tall, wide, full, scroll).")
     width = s.border.get("width")
     if not isinstance(width, int) or not 0 <= width < 100000:
         errs.append("Border width must be a whole number of pixels.")
@@ -574,6 +592,12 @@ def validate(s: Settings) -> list[str]:
         errs.append("Touchpad acceleration must be default, adaptive or flat.")
     if s.touchpad.get("click_method") not in CLICK_METHODS:
         errs.append("Touchpad click method must be default, button-areas or clickfinger.")
+    if not _fraction(s.scroller.get("default_width")):
+        errs.append("Scroll layout: the new column width must be between 0.05 and 1.")
+    widths = s.scroller.get("widths")
+    if not isinstance(widths, list) or not widths or not all(_fraction(w) for w in widths):
+        errs.append("Scroll layout: column widths must be one or more fractions "
+                    "between 0.05 and 1.")
 
     tags = range(1, (ws if isinstance(ws, int) else 9) + 1)
     seen: set[str] = set()

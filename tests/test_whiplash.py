@@ -148,6 +148,24 @@ class WhiplashTest(unittest.TestCase):
                        "unknown modifier 'Hyper'"):
             self.assertIn(needle, errs)
 
+    def test_scroll_layout_settings(self):
+        def change(s):
+            s.general["layouts"] = ["tall", "scroll"]
+            s.scroller["widths"] = [0.25, 0.5, 0.75]
+        text, data = self.roundtrip(change)
+        self.assertEqual(data["layouts"], ["tall", "scroll"])
+        self.assertEqual(data["scroller"], {"widths": [0.25, 0.5, 0.75]})
+        self.assertLess(text.index("layouts"), text.index("[keyboard]"))
+        s = wl.Config(self.path).read()
+        self.assertEqual(s.scroller["default_width"], 0.5)
+        s.scroller["default_width"] = 2
+        s.scroller["widths"] = []
+        s.binds.append(wl.Bind("Mod+r", "cycle-width"))
+        errs = "\n".join(wl.validate(s))
+        self.assertIn("new column width", errs)
+        self.assertIn("column widths", errs)
+        self.assertNotIn("cycle-width", errs)
+
     def test_combo_helpers(self):
         self.assertEqual(wl.normalize_combo("shift+Mod+J"), "Mod+Shift+j")
         self.assertEqual(wl.combo_from_penrose("M-S-x", "Super"), "Mod+Shift+x")
