@@ -84,8 +84,16 @@ class WindowsTab(QWidget):
         self.workspaces.setRange(1, 9)
         form.addRow("Workspaces:", self.workspaces)
         self.layouts = QLineEdit()
-        self.layouts.setPlaceholderText("tall, wide, full")
+        self.layouts.setPlaceholderText("tall, wide, full, scroll")
         form.addRow("Layouts, in Mod+space order:", self.layouts)
+        self.scroll_default = QDoubleSpinBox()
+        self.scroll_default.setDecimals(3)
+        self.scroll_default.setSingleStep(0.05)
+        self.scroll_default.setRange(0.05, 1)
+        form.addRow("Scroll layout, new column width:", self.scroll_default)
+        self.scroll_widths = QLineEdit()
+        self.scroll_widths.setPlaceholderText("0.333, 0.5, 0.667")
+        form.addRow("Scroll layout, cycle-width steps:", self.scroll_widths)
         self.ffm = QCheckBox("Focus follows the mouse (hovering focuses, clicking raises)")
         form.addRow("", self.ffm)
         self.bwidth = QSpinBox()
@@ -111,6 +119,8 @@ class WindowsTab(QWidget):
         self.gaps.setValue(int(g["gaps"]))
         self.workspaces.setValue(int(g["workspaces"]))
         self.layouts.setText(", ".join(str(l) for l in g["layouts"]))
+        self.scroll_default.setValue(float(s.scroller["default_width"]))
+        self.scroll_widths.setText(", ".join(str(w) for w in s.scroller["widths"]))
         self.ffm.setChecked(bool(g["focus_follows_mouse"]))
         self.bwidth.setValue(int(s.border["width"]))
         self.focused.set_color(str(s.border["focused"]))
@@ -125,6 +135,17 @@ class WindowsTab(QWidget):
         g["gaps"] = self.gaps.value()
         g["workspaces"] = self.workspaces.value()
         g["layouts"] = [l.strip() for l in self.layouts.text().split(",") if l.strip()]
+        # Fractions of the screen width, as the file writes them.
+        if round(self.scroll_default.value(), 3) != round(float(s.scroller["default_width"]), 3):
+            s.scroller["default_width"] = round(self.scroll_default.value(), 3)
+        widths: list[object] = []
+        for w in self.scroll_widths.text().split(","):
+            if w.strip():
+                try:
+                    widths.append(float(w))
+                except ValueError:
+                    widths.append(w.strip())  # validate() reports it
+        s.scroller["widths"] = widths
         g["focus_follows_mouse"] = self.ffm.isChecked()
         s.border["width"] = self.bwidth.value()
         s.border["focused"] = self.focused.color()
