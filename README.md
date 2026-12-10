@@ -120,8 +120,8 @@ whiplash's built-in keys, so the file always lists every active binding.
 Without that table the page shows the built-in keys, and the first change
 writes them all, never one key alone.
 
-Pages: **Windows** (terminal, mod key, gaps, workspaces, layouts, focus
-follows mouse, borders), **Keyboard**, **Touchpad**, **Rules** (app id →
+Pages: **Windows** (terminal, mod key, gaps, workspaces, layouts, the scroll
+layout's column widths from whiplash 0.5.0, focus follows mouse, borders), **Keyboard**, **Touchpad**, **Rules** (app id →
 workspace, floating), **Scratchpads**, **Gestures**, **Monitors** (scale and
 position), **Keybindings** and **Shell**.
 
