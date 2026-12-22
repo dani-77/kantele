@@ -316,9 +316,9 @@ class ShellTab(QWidget):
                     "room for the shell's at the top; wmd77 restarts to apply that. If you "
                     f"don't confirm within {shellctl.KEEP_SECONDS} seconds, the previous shell comes back.")
         elif profile == "x11":
-            note = ("ATG and Hypocrisy are the X11 shells. ATG reserves its own room at the "
-                    "top; Hypocrisy doesn't yet, so windows cover its bar here. With nothing "
-                    f"chosen, {self.wm} keeps what it came with. If you don't confirm within "
+            note = ("ATG and Hypocrisy are the X11 shells. Both reserve their own "
+                    "room at the top (Hypocrisy since 0.1.1). With nothing chosen, "
+                    f"{self.wm} keeps what it came with. If you don't confirm within "
                     f"{shellctl.KEEP_SECONDS} seconds, the previous shell comes back.")
         else:
             note = ("With nothing chosen here, the compositor keeps what it came with. "

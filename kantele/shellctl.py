@@ -30,15 +30,15 @@ KEEP_SECONDS = 15
 
 # What to install for each shell. On Void the shell packages leave quickshell out
 # on purpose, so it doesn't hold back system upgrades; on Arch they depend on it.
-# Hypocrisy isn't packaged yet.
 VOID_PACKAGES = {
     "utumno": ["quickshell", "qsd77", "utumno"],
     "fabric-d77": ["fabric-d77"],
     "helium-d77": ["helium-d77"],
     "frost-d77": ["frost-d77"],
     "atg": ["quickshell", "qsd77", "atg"],
+    "hypocrisy": ["hypocrisy"],
 }
-# ATG isn't in the AUR yet, so Arch has no packages for it.
+# ATG and Hypocrisy aren't in the AUR yet, so Arch has no packages for them.
 ARCH_PACKAGES = {
     "utumno": ["qsd77", "utumno"],
     "fabric-d77": ["fabric-d77"],

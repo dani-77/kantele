@@ -181,10 +181,8 @@ whiplash keeps one of each.
   `[x11.keybinds]` entries that run a shell's own command for a verb (after showing
   them). The OSD, screenshot and System Monitor keys stay.
 
-ATG installs from the Shell tab on Void; it isn't packaged for Arch yet. Hypocrisy
-isn't packaged at all yet: with `hypocrisy` in `PATH`, it can be chosen. It doesn't
-reserve room for its bar by itself, so in Whiplash's X11 session windows cover it. How this
-was designed is in [doc/x11-shells-plan.md](doc/x11-shells-plan.md).
+Both install from the Shell tab on Void; they aren't packaged for Arch yet. In
+Whiplash's X11 session both reserve room for their bar, Hypocrisy since 0.1.1. How this was designed is in [doc/x11-shells-plan.md](doc/x11-shells-plan.md).
 
 ## Usage
 

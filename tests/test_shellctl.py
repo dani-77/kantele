@@ -111,9 +111,8 @@ class InstallCommandTest(unittest.TestCase):
             shellctl.install_command("fabric-d77")
 
     def test_every_shell_has_packages_on_both(self):
-        # ATG isn't in the AUR yet and Hypocrisy isn't packaged; every Wayland
-        # shell is on both.
-        self.assertEqual(set(shellctl.VOID_PACKAGES), set(shellctl.SHELLS) - {"hypocrisy"})
+        # The X11 shells aren't in the AUR yet; every Wayland shell is on both.
+        self.assertEqual(set(shellctl.VOID_PACKAGES), set(shellctl.SHELLS))
         self.assertEqual(set(shellctl.ARCH_PACKAGES), set(shellctl.shells_for("wayland")))
 
     def test_atg_on_void_brings_quickshell_and_qsd77(self):
@@ -121,16 +120,16 @@ class InstallCommandTest(unittest.TestCase):
             self.assertEqual(shellctl.install_command("atg"),
                              ["pkexec", "xbps-install", "-Sy", "quickshell", "qsd77", "atg"])
 
-    def test_atg_on_arch_says_it_is_not_packaged(self):
-        with self.which("pacman", "paru", "foot"), self.assertRaises(shellctl.CantInstall) as raised:
-            shellctl.install_command("atg")
-        self.assertIn("isn't packaged for Arch", str(raised.exception))
+    def test_hypocrisy_on_void(self):
+        with self.which("xbps-install", "pkexec"):
+            self.assertEqual(shellctl.install_command("hypocrisy"),
+                             ["pkexec", "xbps-install", "-Sy", "hypocrisy"])
 
-    def test_hypocrisy_says_it_is_not_packaged(self):
-        for tools, distro in ((("xbps-install", "pkexec"), "Void"), (("pacman", "paru", "foot"), "Arch")):
-            with self.which(*tools), self.assertRaises(shellctl.CantInstall) as raised:
-                shellctl.install_command("hypocrisy")
-            self.assertIn(f"isn't packaged for {distro}", str(raised.exception))
+    def test_x11_shells_on_arch_say_they_are_not_packaged(self):
+        for shell in shellctl.shells_for("x11"):
+            with self.which("pacman", "paru", "foot"), self.assertRaises(shellctl.CantInstall) as raised:
+                shellctl.install_command(shell)
+            self.assertIn("isn't packaged for Arch", str(raised.exception))
 
     def test_every_shell_has_a_backend(self):
         self.assertEqual(set(shellctl.BACKEND), set(shellctl.SHELLS))
