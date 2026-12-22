@@ -131,8 +131,9 @@ On wasp, spitfire and whiplash, the **Shell** tab picks which d77 shell runs:
 [Utumno](https://github.com/dani-77/utumno) (which superseded the archived
 [quickshell-d77](https://github.com/dani-77/quickshell-d77)),
 [fabric-d77](https://github.com/dani-77/fabric-d77),
-[helium-d77](https://github.com/dani-77/helium-d77) or
-[Frost](https://github.com/dani-77/frost). Each compositor keeps its own
+[helium-d77](https://github.com/dani-77/helium-d77),
+[Frost](https://github.com/dani-77/frost) or
+[Hypocrisy](https://github.com/dani-77/hypocrisy) (0.2.0 or later). Each compositor keeps its own
 choice. With nothing chosen, it keeps whatever it came with. [pmMac](https://github.com/d77void/pmMac)
 isn't one of these: when `config.lua` starts it (the d77void pmMac edition loads
 pmMac's `spitfire-pmmac.lua`), the tab warns that a shell chosen there would
@@ -166,7 +167,7 @@ with no Wayland one, or `XDG_SESSION_TYPE=x11`) and sends its verbs to the
 X11 shell there. `launcher`, `session`, `wallpaper` and `dashboard` open its panels
 (ATG's dashboard needs 0.1.5 or later), `lock` locks with Amorphis, and neither has
 `ai`. The same `kantele-shell <verb>` keys
-work on both backends. The X11 choice is kept apart from the Wayland one, so
+work on both backends. Hypocrisy is also one of the Wayland shells. The X11 choice is kept apart from the Wayland one, so
 whiplash keeps one of each.
 
 - **wmd77:** choosing a shell turns wmd77's own bar off and keeps 48 px free for its bar,

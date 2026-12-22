@@ -340,14 +340,17 @@ class ShellTab(QWidget):
         self.combo.clear()
         self.combo.addItem(f"What {self.wm} came with", "")
         for name, label in shellctl.shells_for(self.profile).items():
-            ok = shellctl.installed(name)
-            self.combo.addItem(label if ok else f"{label} (not installed)", name)
+            if not shellctl.installed(name):
+                label += " (not installed)"
+            elif shellctl.outdated(name, self.profile):
+                label += " (needs an update)"
+            self.combo.addItem(label, name)
         self.combo.setCurrentIndex(max(0, self.combo.findData(selected)))
         self.combo.blockSignals(False)
 
     def _update_buttons(self) -> None:
         shell = self.selected()
-        missing = bool(shell) and not shellctl.installed(shell)
+        missing = bool(shell) and not shellctl.installed(shell, self.profile)
         self.install_button.setVisible(missing)
         self.next_button.setEnabled(not missing)
         self.apply_button.setEnabled(not missing and self.here)
@@ -446,7 +449,7 @@ class ShellTab(QWidget):
     def _installed(self, code: int, process: QProcess) -> None:
         self.setEnabled(True)
         selected = self.selected()
-        if not shellctl.installed(selected):
+        if not shellctl.installed(selected, self.profile):
             error = bytes(process.readAllStandardError()).decode(errors="replace").strip()
             QMessageBox.warning(self, "Not installed",
                                 error or "The shell doesn't look installed.")

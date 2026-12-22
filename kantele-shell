@@ -17,12 +17,12 @@
 # exists, otherwise the one found running. This is plain sh because it runs on
 # every key press.
 #
-# Shells belong to one display server. Wayland sessions (wasp, spitfire,
+# Shells belong to a display server. Wayland sessions (wasp, spitfire,
 # whiplash) use the Wayland shells; X11 sessions (wmd77, whiplash's X11
-# backend) use ATG or Hypocrisy. On X11 the choice is kept apart, in shell-<wm>-x11, so
-# switching one backend never touches the other.
+# backend) use ATG or Hypocrisy, which runs on both. On X11 the choice is kept
+# apart, in shell-<wm>-x11, so switching one backend never touches the other.
 
-WAYLAND_SHELLS="utumno fabric-d77 helium-d77 frost-d77"
+WAYLAND_SHELLS="utumno fabric-d77 helium-d77 frost-d77 hypocrisy"
 X11_SHELLS="atg hypocrisy"
 
 # X11 when the session says so (whiplash-session exports XDG_SESSION_TYPE=x11),
@@ -156,6 +156,8 @@ running_shell() {
 		echo helium-d77
 	elif [ -n "$(frost_pids run)" ]; then
 		echo frost-d77
+	elif [ -n "$(hypocrisy_pids)" ]; then
+		echo hypocrisy
 	fi
 }
 
@@ -262,7 +264,7 @@ run_hypocrisy() {
 	fi
 }
 
-run_x11_lock() {
+run_amorphis_lock() {
 	# ATG and Hypocrisy have no locker of their own: their session menus lock with
 	# Amorphis, so the key does the same. Never a second locker on a second press.
 	if [ -n "$(named_pids amorphis)" ]; then
@@ -272,7 +274,7 @@ run_x11_lock() {
 		warn "$1 needs amorphis to lock the screen" "$urgency"
 		return 1
 	fi
-	exec amorphis --backend x11
+	exec amorphis --backend "$SESSION"
 }
 
 run_frost() {
@@ -427,6 +429,15 @@ is_known_shell() {
 	return 1
 }
 
+hypocrisy_runs_here() {
+	command -v hypocrisy >/dev/null 2>&1 || return 1
+	[ "$SESSION" = wayland ] || return 0
+	# Before 0.2.0 it only knew X11, and on Wayland it would start through Xwayland.
+	case "$(QT_QPA_PLATFORM=offscreen hypocrisy --version 2>/dev/null)" in
+	"" | "hypocrisy 0.0."* | "hypocrisy 0.1."*) return 1 ;;
+	esac
+}
+
 shell_installed() {
 	case "$1" in
 	utumno)
@@ -439,7 +450,7 @@ shell_installed() {
 		[ -r /usr/share/quickshell/atg/shell.qml ] &&
 			command -v qs >/dev/null 2>&1 && command -v qsd77 >/dev/null 2>&1
 		;;
-	hypocrisy) command -v hypocrisy >/dev/null 2>&1 ;;
+	hypocrisy) hypocrisy_runs_here ;;
 	*) return 1 ;;
 	esac
 }
@@ -638,6 +649,10 @@ cmd_switch() {
 		return 2
 	fi
 	if ! shell_installed "$new"; then
+		if [ "$new" = hypocrisy ] && command -v hypocrisy >/dev/null 2>&1; then
+			warn "Hypocrisy needs 0.2.0 or later on Wayland"
+			return 1
+		fi
 		warn "$new is not installed"
 		return 1
 	fi
@@ -788,11 +803,11 @@ frost-d77:lock) run_frost lock ;;
 atg:launcher) run_qsd77 atg launcher ;;
 atg:wallpaper) run_qsd77 atg wallpaper ;;
 atg:session) run_qsd77 atg session ;;
-atg:lock) run_x11_lock ATG ;;
+atg:lock) run_amorphis_lock ATG ;;
 atg:dashboard) run_qsd77 atg dashboard ;;
 atg:ai) no_equivalent ATG ;;
 
 hypocrisy:launcher | hypocrisy:wallpaper | hypocrisy:session | hypocrisy:dashboard) run_hypocrisy "$verb" ;;
-hypocrisy:lock) run_x11_lock Hypocrisy ;;
+hypocrisy:lock) run_amorphis_lock Hypocrisy ;;
 hypocrisy:ai) no_equivalent Hypocrisy ;;
 esac

@@ -20,11 +20,11 @@ SHELLS = {
     "atg": "ATG",
     "hypocrisy": "Hypocrisy",
 }
-# The display server each shell runs on. Wayland compositors (wasp, spitfire,
+# The display servers each shell runs on. Wayland compositors (wasp, spitfire,
 # whiplash) use the Wayland shells; X11 window managers (wmd77, whiplash's X11
-# backend) use ATG or Hypocrisy.
-BACKEND = {"utumno": "wayland", "fabric-d77": "wayland", "helium-d77": "wayland",
-           "frost-d77": "wayland", "atg": "x11", "hypocrisy": "x11"}
+# backend) use ATG or Hypocrisy, which runs on both.
+BACKEND = {"utumno": ("wayland",), "fabric-d77": ("wayland",), "helium-d77": ("wayland",),
+           "frost-d77": ("wayland",), "atg": ("x11",), "hypocrisy": ("wayland", "x11")}
 BACKENDS_ORDER = ("wayland", "x11")
 KEEP_SECONDS = 15
 
@@ -60,26 +60,45 @@ class CantInstall(Exception):
 
 def shells_for(backend: str) -> dict[str, str]:
     """SHELLS, only those that run on `backend` ("wayland" or "x11")."""
-    return {name: label for name, label in SHELLS.items() if BACKEND[name] == backend}
+    return {name: label for name, label in SHELLS.items() if backend in BACKEND[name]}
 
 # pmMac's spitfire file starts the shell and adds its shortcuts and look; the
 # pmMac edition's config.lua loads it with dofile().
 PMMAC_START = re.compile(r"""\bpmmac["',\s]+run\b|\bspitfire-pmmac\.lua\b""")
 
+# Hypocrisy alone; with a word after it (`hypocrisy launcher toggle`), it only
+# sends a command to the running one. So does `qsd77 launcher -c hypocrisy`.
+_STARTS_HYPOCRISY = re.compile(
+    r"""(?:^|[\s"'/;&|(])(?:(?<!\s-c\s)|(?<=sh\s-c\s))(?<!--config\s)hypocrisy(?=["')]*\s*(?:$|[;&|<>,}\]]|\d>))"""
+    r"""|\bqsd77["',\s]+run\b.*\bhypocrisy\b""")
 # How a config.lua would start one of the shells by itself, once comments are gone.
 _STARTS_SHELL = re.compile(
     r"""qsd77["',\s]+run|\bqs["',\s]+-c\b|\bfabric-d77\b(?!-signal)|\bhelium-shell\b|\bfrost["',\s]+run\b"""
     # ATG as whiplash-session and wmd77's startup.sh start it: qs -n -d -c atg
     r"""|\bqs\b(?:\s+-\S+)*\s+(?:-c|--config)[\s=]atg\b"""
-    # Hypocrisy alone; with a word after it (`hypocrisy launcher toggle`), it only
-    # sends a command to the running one. So does `qsd77 launcher -c hypocrisy`.
-    r"""|(?:^|[\s"'/;&|(])(?:(?<!\s-c\s)|(?<=sh\s-c\s))(?<!--config\s)hypocrisy(?=["')]*\s*(?:$|[;&|<>,}\]]|\d>))"""
+    + "|" + _STARTS_HYPOCRISY.pattern
     # pmMac (not one of Kantele's shells): `pmmac run`, or loading its
     # spitfire-pmmac.lua, which starts it.
     + "|" + PMMAC_START.pattern)
 
 
-def installed(shell: str) -> bool:
+def outdated(shell: str, backend: str) -> bool:
+    """True if `shell` is here, in a version too old for `backend`: before 0.2.0
+    Hypocrisy only knew X11, and on Wayland it would start through Xwayland."""
+    if shell != "hypocrisy" or backend != "wayland" or not shutil.which("hypocrisy"):
+        return False
+    try:
+        done = subprocess.run(["hypocrisy", "--version"], capture_output=True, text=True, timeout=5,
+                              check=False, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+    except (OSError, subprocess.TimeoutExpired):
+        return True
+    return not re.match(r"hypocrisy (?!0\.[01]\.)\d", done.stdout)
+
+
+def installed(shell: str, backend: str = "") -> bool:
+    """Whether `shell` is here, and can run on `backend` if one is given."""
+    if outdated(shell, backend):
+        return False
     if shell == "utumno":
         return Path(f"/usr/share/quickshell/{shell}").is_dir() and bool(shutil.which("qsd77"))
     if shell == "fabric-d77":
@@ -144,13 +163,13 @@ def chosen(wm: str, backend: str = "wayland") -> str:
     except OSError:
         return ""
     name = RENAMED.get(name, name)
-    return name if BACKEND.get(name) == backend else ""
+    return name if backend in BACKEND.get(name, ()) else ""
 
 
 def choose(wm: str, shell: str, backend: str = "wayland") -> list[str]:
     """Makes `shell` start with `wm` from the next login, without touching what's
     running. An empty name goes back to what the compositor came with."""
-    if shell and BACKEND.get(shell) != backend:
+    if shell and backend not in BACKEND.get(shell, ()):
         raise ValueError(f"{shell} doesn't run on {backend}")
     path = choice_file(wm, backend)
     if shell:
@@ -249,7 +268,8 @@ def drop_autostart_shells(wm: str, backend: str = "wayland") -> list[str]:
     """Takes out of `backend`'s autostart the entries autostart_shells() finds,
     so they don't start in place of the chosen shell. Returns what was taken
     out. In a list both backends share, such a line is wrong on one of them
-    anyway (Utumno under X11, ATG under Wayland), so it goes from there too."""
+    anyway (Utumno under X11, ATG under Wayland), so it goes from there too.
+    Except Hypocrisy, which is right on both: then `backend` gets its own list."""
     found = autostart_shells(wm, backend)
     if found:
         module = BACKENDS[wm][0]
@@ -257,7 +277,7 @@ def drop_autostart_shells(wm: str, backend: str = "wayland") -> list[str]:
         settings = config.read()
         kept = [c for c in _autostart(settings, backend) if c not in found]
         own = getattr(settings, "backend_autostart", {}).get(backend)
-        if own is not None:
+        if own is not None or any(_STARTS_HYPOCRISY.search(c) for c in found):
             settings.backend_autostart[backend] = kept
         else:
             settings.autostart = kept

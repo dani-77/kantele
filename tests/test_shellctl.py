@@ -111,9 +111,9 @@ class InstallCommandTest(unittest.TestCase):
             shellctl.install_command("fabric-d77")
 
     def test_every_shell_has_packages_on_both(self):
-        # The X11 shells aren't in the AUR yet; every Wayland shell is on both.
+        # The X11 shells aren't in the AUR yet; the other Wayland shells are on both.
         self.assertEqual(set(shellctl.VOID_PACKAGES), set(shellctl.SHELLS))
-        self.assertEqual(set(shellctl.ARCH_PACKAGES), set(shellctl.shells_for("wayland")))
+        self.assertEqual(set(shellctl.ARCH_PACKAGES), set(shellctl.shells_for("wayland")) - {"hypocrisy"})
 
     def test_atg_on_void_brings_quickshell_and_qsd77(self):
         with self.which("xbps-install", "pkexec"):
@@ -135,6 +135,19 @@ class InstallCommandTest(unittest.TestCase):
         self.assertEqual(set(shellctl.BACKEND), set(shellctl.SHELLS))
         self.assertEqual(list(shellctl.shells_for("x11")), ["atg", "hypocrisy"])
         self.assertNotIn("atg", shellctl.shells_for("wayland"))
+        self.assertIn("hypocrisy", shellctl.shells_for("wayland"))
+
+    def test_hypocrisy_needs_0_2_0_on_wayland(self):
+        for version, ok in (("hypocrisy 0.1.1\n", False), ("hypocrisy 0.2.0\n", True),
+                            ("hypocrisy 0.10.0\n", True), ("hypocrisy 1.0.0\n", True), ("", False)):
+            with self.which("hypocrisy"), mock.patch.object(
+                    shellctl.subprocess, "run", return_value=mock.Mock(stdout=version)):
+                self.assertEqual(shellctl.installed("hypocrisy", "wayland"), ok, version)
+                self.assertEqual(shellctl.outdated("hypocrisy", "wayland"), not ok, version)
+                self.assertTrue(shellctl.installed("hypocrisy", "x11"))
+        with self.which():
+            self.assertFalse(shellctl.installed("hypocrisy", "wayland"))
+            self.assertFalse(shellctl.outdated("hypocrisy", "wayland"))
 
 
 @unittest.skipUnless(shutil.which(wasp.LUA), "needs lua5.4")
@@ -304,7 +317,7 @@ class ChooseTest(unittest.TestCase):
                                           "XDG_SESSION_TYPE": "wayland"}), \
                 mock.patch.object(shellctl, "status", return_value={}), \
                 mock.patch.object(shellctl, "installed",
-                                  side_effect=lambda name: name != "helium-d77"):
+                                  side_effect=lambda name, _backend="": name != "helium-d77"):
             page = luapage.WaspPage()
             page.show()
             tab = dict(page.parts)["Shell"]

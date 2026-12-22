@@ -288,6 +288,14 @@ class KanteleShellTest(unittest.TestCase):
         return subprocess.run(["sh", str(SCRIPT), *args], env=env, capture_output=True,
                               text=True, check=False, stdin=subprocess.DEVNULL)
 
+    def wayland(self, *args, display="wayland-7"):
+        return subprocess.run(
+            ["sh", str(SCRIPT), *args],
+            env={"PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.root),
+                 "XDG_CONFIG_HOME": str(self.config), "XDG_CURRENT_DESKTOP": "whiplash",
+                 "XDG_SESSION_TYPE": "wayland", "WAYLAND_DISPLAY": display},
+            capture_output=True, text=True, check=False)
+
     def x11_process(self, display=":7"):
         """A process of the X11 session on `display`, for pgrep to report."""
         proc = subprocess.Popen(["sleep", "60"], env={"DISPLAY": display, "PATH": "/usr/bin:/bin"})
@@ -327,7 +335,7 @@ class KanteleShellTest(unittest.TestCase):
         self.assertEqual(self.logged("qsd77"), [])
         self.assertEqual(len(self.logged("notify-send")), 1)
 
-    def hypocrisy_process(self, *args, display=":7"):
+    def hypocrisy_process(self, *args, display=":7", variable="DISPLAY"):
         """A process named hypocrisy, with the arguments a real one would have."""
         binary = self.root / "real" / "hypocrisy"
         binary.parent.mkdir(exist_ok=True)
@@ -336,7 +344,7 @@ class KanteleShellTest(unittest.TestCase):
             shutil.copy(shutil.which("python3"), binary)
         proc = subprocess.Popen(["hypocrisy", *args], executable=binary, stdin=subprocess.PIPE,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                env={"DISPLAY": display, "PATH": "/usr/bin:/bin"})
+                                env={variable: display, "PATH": "/usr/bin:/bin"})
         self.addCleanup(proc.wait)
         self.addCleanup(proc.kill)
         self.addCleanup(proc.stdin.close)
@@ -384,6 +392,30 @@ class KanteleShellTest(unittest.TestCase):
         result = self.x11("launcher")
         self.assertEqual(result.returncode, 1)
         self.assertIn("no active shell", result.stderr)
+
+    def test_hypocrisy_on_wayland(self):
+        self.stub("hypocrisy")
+        self.stub("amorphis")
+        self.use_shell("hypocrisy")
+        self.assertEqual(self.run_verb("launcher").returncode, 0)
+        self.assertEqual(self.logged("hypocrisy"), ["hypocrisy launcher toggle"])
+        self.assertEqual(self.run_verb("lock").returncode, 0)
+        self.assertEqual(self.logged("amorphis"), ["amorphis --backend wayland"])
+
+    def test_running_hypocrisy_is_found_on_wayland(self):
+        self.stub("hypocrisy")
+        pid = self.hypocrisy_process(display="wayland-7", variable="WAYLAND_DISPLAY")
+        self.stub("pgrep", f'[ "$1 $2" = "-x hypocrisy" ] && echo {pid}')
+        for display, code in (("wayland-7", 0), ("wayland-8", 1)):
+            result = self.wayland("launcher", display=display)
+            self.assertEqual(result.returncode, code, result.stderr)
+
+    def test_an_old_hypocrisy_is_refused_on_wayland(self):
+        self.stub("hypocrisy", "echo hypocrisy 0.1.1")
+        result = self.wayland("switch", "hypocrisy")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("needs 0.2.0", result.stderr)
+        self.assertFalse((self.config / "kantele" / "shell-whiplash").exists())
 
     def test_running_atg_is_found_on_x11(self):
         self.stub("pgrep", f"echo {self.x11_process()}; exit 0")

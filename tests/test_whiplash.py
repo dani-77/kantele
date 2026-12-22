@@ -342,6 +342,12 @@ class WhiplashProfilesTest(unittest.TestCase):
         self.assertEqual(tomllib.loads(self.path.read_text())["x11"]["autostart"],
                          ["dunst", "amorphis-idle"])
 
+    def test_hypocrisy_stays_on_the_other_backend_of_a_shared_list(self):
+        self.path.write_text('autostart = ["dunst", "hypocrisy"]\n')
+        self.assertEqual(shellctl.drop_autostart_shells("whiplash", "wayland"), ["hypocrisy"])
+        self.assertEqual(shellctl.autostart_shells("whiplash", "wayland"), [])
+        self.assertEqual(shellctl.autostart_shells("whiplash", "x11"), ["hypocrisy"])
+
 
 @unittest.skipIf(QApplication is None, "needs PyQt6")
 class WhiplashShellTabTest(unittest.TestCase):
@@ -375,6 +381,7 @@ class WhiplashShellTabTest(unittest.TestCase):
         self.assertEqual(x11, ["", "atg", "hypocrisy"])
         self.assertNotIn("atg", wayland)
         self.assertIn("utumno", wayland)
+        self.assertIn("hypocrisy", wayland)
         self.assertIn("next login", tab.x11.state.text())
 
     def test_the_x11_choice_goes_to_the_x11_list(self):
