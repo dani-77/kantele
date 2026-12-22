@@ -254,10 +254,12 @@ class ChooseTest(unittest.TestCase):
                           "\tQT_QPA_PLATFORM=xcb qs -n -d -c atg\n")
         self.assertFalse(shellctl.startup_script_starts_a_shell(script))
         for line in ("hypocrisy &", "exec hypocrisy", "/usr/bin/hypocrisy >/dev/null 2>&1 &",
-                     "sh -c 'hypocrisy'"):
+                     "sh -c 'hypocrisy'", "sh -c hypocrisy", "qsd77 run -c hypocrisy &"):
             script.write_text(line + "\n")
             self.assertTrue(shellctl.startup_script_starts_a_shell(script), line)
-        for line in ("hypocrisy launcher toggle", "cat ~/.config/hypocrisy/notes"):
+        for line in ("hypocrisy launcher toggle", "cat ~/.config/hypocrisy/notes",
+                     "qsd77 launcher -c hypocrisy", "qsd77 -c hypocrisy launcher",
+                     "qsd77 launcher --config hypocrisy"):
             script.write_text(line + "\n")
             self.assertFalse(shellctl.startup_script_starts_a_shell(script), line)
         script.write_text("# qs -n -d -c atg\ndunst &\n")

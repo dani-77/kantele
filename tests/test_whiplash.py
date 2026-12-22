@@ -286,6 +286,18 @@ class WhiplashProfilesTest(unittest.TestCase):
             "Super+i": "spawn kantele-shell dashboard",
         })
 
+    def test_finds_the_qsd77_commands_for_either_shell(self):
+        for command, verb in (("qsd77 -c hypocrisy launcher", "launcher"),
+                              ("qsd77 session -c hypocrisy", "session"),
+                              ("qsd77 wallpaper -c atg", "wallpaper"),
+                              ("qsd77 locker -c hypocrisy", "lock"),
+                              ("qsd77 -c hypocrisy locker", "lock"),
+                              ("qsd77 -c hypocrisy ipc call osd volumeUp", None),
+                              ("qsd77 launcher -c utumno", None)):
+            self.path.write_text(f'[x11.keybinds]\n"Super+space" = "spawn {command}"\n')
+            found = [new for _combo, _old, new in wl.shell_key_overrides(wl.Config(self.path).read())]
+            self.assertEqual(found, [f"spawn kantele-shell {verb}"] if verb else [], command)
+
     def test_replacing_keeps_the_rest_of_x11_keybinds(self):
         config = wl.Config(self.path)
         s = config.read()

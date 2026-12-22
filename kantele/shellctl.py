@@ -72,8 +72,8 @@ _STARTS_SHELL = re.compile(
     # ATG as whiplash-session and wmd77's startup.sh start it: qs -n -d -c atg
     r"""|\bqs\b(?:\s+-\S+)*\s+(?:-c|--config)[\s=]atg\b"""
     # Hypocrisy alone; with a word after it (`hypocrisy launcher toggle`), it only
-    # sends a command to the running one.
-    r"""|(?:^|[\s"'/;&|(])hypocrisy(?=["')]*\s*(?:$|[;&|<>,}\]]|\d>))"""
+    # sends a command to the running one. So does `qsd77 launcher -c hypocrisy`.
+    r"""|(?:^|[\s"'/;&|(])(?:(?<!\s-c\s)|(?<=sh\s-c\s))(?<!--config\s)hypocrisy(?=["')]*\s*(?:$|[;&|<>,}\]]|\d>))"""
     # pmMac (not one of Kantele's shells): `pmmac run`, or loading its
     # spitfire-pmmac.lua, which starts it.
     + "|" + PMMAC_START.pattern)

@@ -55,7 +55,9 @@ PROFILES = ("wayland", "x11")
 # verb. kantele-shell reaches whichever is running, so these can be written as
 # the verb.
 _X11_VERB_COMMANDS = (
-    (re.compile(r"^qsd77\s+-c\s+atg\s+(launcher|session|wallpaper|dashboard)$"), None),
+    (re.compile(r"^qsd77\s+-c\s+(?:atg|hypocrisy)\s+(launcher|session|wallpaper|dashboard)$"), None),
+    (re.compile(r"^qsd77\s+(launcher|session|wallpaper|dashboard)\s+-c\s+(?:atg|hypocrisy)$"), None),
+    (re.compile(r"^qsd77\s+(?:-c\s+hypocrisy\s+locker|locker\s+-c\s+hypocrisy)$"), "lock"),
     (re.compile(r"^hypocrisy\s+(launcher|session|wallpaper|dashboard)\s+toggle$"), None),
     (re.compile(r"^amorphis\s+--backend\s+x11$"), "lock"),
 )
