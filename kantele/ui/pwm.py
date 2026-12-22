@@ -547,7 +547,7 @@ class PwmPage(QWidget):
             ("Keyboard", KeyboardTab(fl)), ("Keybindings", KeysTab(fl)),
         ]
         if fl is pwm.WMD77:
-            # ATG as wmd77's shell, in place of its built-in bar (the Bar tab).
+            # An X11 shell for wmd77, in place of its built-in bar (the Bar tab).
             self.parts.append(("Shell", ShellTab(self, "x11", "wmd77")))
         for name, w in self.parts:
             self.tabs.addTab(w, name)

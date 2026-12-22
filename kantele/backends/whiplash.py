@@ -51,10 +51,12 @@ AUTOSTART_IN_CONFIG = True
 X11 = True
 PROFILES = ("wayland", "x11")
 
-# [x11.keybinds] values that are ATG's own command for a kantele-shell verb.
-# kantele-shell reaches ATG on X11, so these can be written as the verb.
-_ATG_VERB_COMMANDS = (
+# [x11.keybinds] values that are an X11 shell's own command for a kantele-shell
+# verb. kantele-shell reaches whichever is running, so these can be written as
+# the verb.
+_X11_VERB_COMMANDS = (
     (re.compile(r"^qsd77\s+-c\s+atg\s+(launcher|session|wallpaper|dashboard)$"), None),
+    (re.compile(r"^hypocrisy\s+(launcher|session|wallpaper|dashboard)\s+toggle$"), None),
     (re.compile(r"^amorphis\s+--backend\s+x11$"), "lock"),
 )
 
@@ -281,9 +283,9 @@ def _with_shell_start(entries: list[str], on: bool) -> list[str]:
 
 
 def shell_key_overrides(s: Settings, backend: str = "x11") -> list[tuple[str, str, str]]:
-    """The `backend` keybinding overrides that are ATG's own command for a
-    kantele-shell verb, as (combo, current action, kantele-shell action). Since
-    kantele-shell reaches ATG on X11, each can be written as the verb. The
+    """The `backend` keybinding overrides that are ATG's or Hypocrisy's own command for
+    a kantele-shell verb, as (combo, current action, kantele-shell action). Since
+    kantele-shell reaches both on X11, each can be written as the verb. The
     System Monitor, the OSD keys, screenshots and `false` entries aren't verbs,
     so they never show up here."""
     found = []
@@ -293,7 +295,7 @@ def shell_key_overrides(s: Settings, backend: str = "x11") -> list[tuple[str, st
         action, arg = split_action(value)
         if action != "spawn":
             continue
-        for pattern, verb in _ATG_VERB_COMMANDS:
+        for pattern, verb in _X11_VERB_COMMANDS:
             m = pattern.match(arg.strip())
             if m:
                 found.append((combo, value, join_action("spawn", f"kantele-shell {verb or m.group(1)}")))

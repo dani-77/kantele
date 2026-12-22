@@ -360,7 +360,7 @@ class WhiplashShellTabTest(unittest.TestCase):
         _page, tab = self.page()
         wayland = [tab.wayland.combo.itemData(i) for i in range(tab.wayland.combo.count())]
         x11 = [tab.x11.combo.itemData(i) for i in range(tab.x11.combo.count())]
-        self.assertEqual(x11, ["", "atg"])
+        self.assertEqual(x11, ["", "atg", "hypocrisy"])
         self.assertNotIn("atg", wayland)
         self.assertIn("utumno", wayland)
         self.assertIn("next login", tab.x11.state.text())

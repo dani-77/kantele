@@ -467,7 +467,7 @@ class KeysTab(QWidget):
 
 class WhiplashShellTab(QWidget):
     """whiplash 0.4 runs on Wayland and on X11: one shell choice for each, side
-    by side. The X11 one is ATG."""
+    by side. The X11 one is ATG or Hypocrisy."""
 
     def __init__(self, page: "WhiplashPage"):
         super().__init__()
@@ -507,7 +507,7 @@ class WhiplashShellTab(QWidget):
         found = wl.shell_key_overrides(s)
         self.keys_button.setEnabled(bool(found))
         self.keys_note.setText(
-            f"{len(found)} [x11.keybinds] entries run an ATG command that a "
+            f"{len(found)} [x11.keybinds] entries run a shell's own command that a "
             "kantele-shell key already covers." if found else
             "The X11 shell keys go through kantele-shell.")
 
@@ -524,7 +524,7 @@ class WhiplashShellTab(QWidget):
         box = QMessageBox(self)
         box.setWindowTitle("Use kantele-shell keys on X11")
         box.setText("These [x11.keybinds] entries will become kantele-shell keys, which "
-                    "reach ATG on X11:\n\n"
+                    "reach the shell chosen for X11:\n\n"
                     + "\n".join(f"• {combo}: {old} → {new}" for combo, old, new in found)
                     + "\n\nThe System Monitor, the volume and brightness keys, "
                     "screenshots and keys set to false stay as they are.")

@@ -19,11 +19,11 @@
 #
 # Shells belong to one display server. Wayland sessions (wasp, spitfire,
 # whiplash) use the Wayland shells; X11 sessions (wmd77, whiplash's X11
-# backend) use ATG. On X11 the choice is kept apart, in shell-<wm>-x11, so
+# backend) use ATG or Hypocrisy. On X11 the choice is kept apart, in shell-<wm>-x11, so
 # switching one backend never touches the other.
 
 WAYLAND_SHELLS="utumno fabric-d77 helium-d77 frost-d77"
-X11_SHELLS="atg"
+X11_SHELLS="atg hypocrisy"
 
 # X11 when the session says so (whiplash-session exports XDG_SESSION_TYPE=x11),
 # or when there is an X display and no Wayland one (wmd77 from startx sets
@@ -128,9 +128,22 @@ frost_pids() {
 	done
 }
 
+hypocrisy_pids() {
+	# The shell runs without arguments. `hypocrisy launcher toggle` is a command
+	# for it, and `hypocrisy --host-cmus` keeps the music playing without it.
+	for pid in $(pgrep -x hypocrisy 2>/dev/null); do
+		arg=$(tr '\0' '\n' <"/proc/$pid/cmdline" 2>/dev/null | sed -n '2p')
+		[ -z "$arg" ] && on_this_display "$pid" && echo "$pid"
+	done
+}
+
 running_shell() {
 	if [ "$SESSION" = x11 ]; then
-		[ -z "$(qs_pids atg)" ] || echo atg
+		if [ -n "$(qs_pids atg)" ]; then
+			echo atg
+		elif [ -n "$(hypocrisy_pids)" ]; then
+			echo hypocrisy
+		fi
 		return
 	fi
 	if [ -n "$(qs_pids quickshell-d77)" ]; then
@@ -242,14 +255,21 @@ run_helium_lock() {
 	return 1
 }
 
-run_atg_lock() {
-	# ATG has no locker of its own: its session menu locks with Amorphis, so the
-	# key does the same. Never a second locker on a second press.
+run_hypocrisy() {
+	if ! hypocrisy "$1" toggle; then
+		warn "Hypocrisy did not respond to '$1'" "$urgency"
+		return 1
+	fi
+}
+
+run_x11_lock() {
+	# ATG and Hypocrisy have no locker of their own: their session menus lock with
+	# Amorphis, so the key does the same. Never a second locker on a second press.
 	if [ -n "$(named_pids amorphis)" ]; then
 		return 0
 	fi
 	if ! command -v amorphis >/dev/null 2>&1; then
-		warn "ATG needs amorphis to lock the screen" "$urgency"
+		warn "$1 needs amorphis to lock the screen" "$urgency"
 		return 1
 	fi
 	exec amorphis --backend x11
@@ -419,6 +439,7 @@ shell_installed() {
 		[ -r /usr/share/quickshell/atg/shell.qml ] &&
 			command -v qs >/dev/null 2>&1 && command -v qsd77 >/dev/null 2>&1
 		;;
+	hypocrisy) command -v hypocrisy >/dev/null 2>&1 ;;
 	*) return 1 ;;
 	esac
 }
@@ -463,6 +484,9 @@ launch_shell() {
 		QT_QPA_PLATFORM=xcb XDG_CONFIG_DIRS=/usr/share:${XDG_CONFIG_DIRS:-/etc/xdg} \
 			setsid qs -n -d -c atg >>"$log" 2>&1 </dev/null &
 		;;
+	hypocrisy)
+		setsid hypocrisy >>"$log" 2>&1 </dev/null &
+		;;
 	esac
 }
 
@@ -478,6 +502,10 @@ shell_healthy() {
 			{ helium_single_binary || [ -n "$(named_pids helium-osd)" ]; }
 		;;
 	frost-d77) [ -n "$(frost_pids run)" ] ;;
+	hypocrisy)
+		# Closing a launcher that isn't open only asks whether the shell answers.
+		[ -n "$(hypocrisy_pids)" ] && hypocrisy launcher close >/dev/null 2>&1
+		;;
 	*) return 1 ;;
 	esac
 }
@@ -510,6 +538,7 @@ all_shell_pids() {
 		named_pids helium-backdrop
 		;;
 	frost-d77) frost_pids run ;;
+	hypocrisy) hypocrisy_pids ;;
 	esac
 }
 
@@ -759,7 +788,11 @@ frost-d77:lock) run_frost lock ;;
 atg:launcher) run_qsd77 atg launcher ;;
 atg:wallpaper) run_qsd77 atg wallpaper ;;
 atg:session) run_qsd77 atg session ;;
-atg:lock) run_atg_lock ;;
+atg:lock) run_x11_lock ATG ;;
 atg:dashboard) run_qsd77 atg dashboard ;;
 atg:ai) no_equivalent ATG ;;
+
+hypocrisy:launcher | hypocrisy:wallpaper | hypocrisy:session | hypocrisy:dashboard) run_hypocrisy "$verb" ;;
+hypocrisy:lock) run_x11_lock Hypocrisy ;;
+hypocrisy:ai) no_equivalent Hypocrisy ;;
 esac

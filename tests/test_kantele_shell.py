@@ -327,6 +327,64 @@ class KanteleShellTest(unittest.TestCase):
         self.assertEqual(self.logged("qsd77"), [])
         self.assertEqual(len(self.logged("notify-send")), 1)
 
+    def hypocrisy_process(self, *args, display=":7"):
+        """A process named hypocrisy, with the arguments a real one would have."""
+        binary = self.root / "real" / "hypocrisy"
+        binary.parent.mkdir(exist_ok=True)
+        if not binary.exists():
+            # Waits on its standard input whatever its arguments are.
+            shutil.copy(shutil.which("python3"), binary)
+        proc = subprocess.Popen(["hypocrisy", *args], executable=binary, stdin=subprocess.PIPE,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                env={"DISPLAY": display, "PATH": "/usr/bin:/bin"})
+        self.addCleanup(proc.wait)
+        self.addCleanup(proc.kill)
+        self.addCleanup(proc.stdin.close)
+        return proc.pid
+
+    def test_hypocrisy_verbs(self):
+        self.stub("hypocrisy")
+        self.use_shell("hypocrisy")
+        for verb in ("launcher", "wallpaper", "session", "dashboard"):
+            self.log.write_text("")
+            self.assertEqual(self.x11(verb).returncode, 0)
+            self.assertEqual(self.logged("hypocrisy"), [f"hypocrisy {verb} toggle"])
+
+    def test_hypocrisy_locks_with_amorphis(self):
+        self.stub("amorphis")
+        self.use_shell("hypocrisy")
+        self.assertEqual(self.x11("lock").returncode, 0)
+        self.assertEqual(self.logged("amorphis"), ["amorphis --backend x11"])
+
+    def test_hypocrisy_that_does_not_answer_is_reported(self):
+        self.stub("hypocrisy", "exit 1")
+        self.use_shell("hypocrisy")
+        result = self.x11("launcher")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Hypocrisy did not respond to 'launcher'", result.stderr)
+
+    def test_hypocrisy_has_no_ai(self):
+        self.stub("hypocrisy")
+        self.use_shell("hypocrisy")
+        self.assertEqual(self.x11("ai").returncode, 0)
+        self.assertEqual(self.logged("hypocrisy"), [])
+        self.assertEqual(len(self.logged("notify-send")), 1)
+
+    def test_running_hypocrisy_is_found(self):
+        self.stub("hypocrisy")
+        self.stub("pgrep", f'[ "$1 $2" = "-x hypocrisy" ] && echo {self.hypocrisy_process()}')
+        self.assertEqual(self.x11("launcher").returncode, 0)
+        self.assertEqual(self.logged("hypocrisy"), ["hypocrisy launcher toggle"])
+
+    def test_hypocrisy_commands_and_music_are_not_the_shell(self):
+        self.stub("hypocrisy")
+        pids = [self.hypocrisy_process("-", "launcher"), self.hypocrisy_process("-", "--host-cmus"),
+                self.hypocrisy_process(display=":8")]
+        self.stub("pgrep", f'[ "$1 $2" = "-x hypocrisy" ] && printf "%s\\n" {" ".join(map(str, pids))}')
+        result = self.x11("launcher")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no active shell", result.stderr)
+
     def test_running_atg_is_found_on_x11(self):
         self.stub("pgrep", f"echo {self.x11_process()}; exit 0")
         self.x11("launcher")

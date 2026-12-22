@@ -164,15 +164,15 @@ def setup(wm: str, autostart: str | None = None, bar: str | None = None,
     return [backend.reload_running()]
 
 
-# ATG's bar: 40 px plus an 8 px top margin.
-ATG_RESERVE_TOP = 48
+# ATG's and Hypocrisy's bar: 40 px plus an 8 px top margin.
+X11_RESERVE_TOP = 48
 _WMD77_BAR_KEYS = ("enable", "reserve_top")
 
 
 def _setup_wmd77(bar: str | None) -> list[str]:
     """wmd77 starts its shell from startup.sh, which is the user's, so only the
-    bar is Kantele's to change: off, with room kept for ATG, while ATG is the
-    shell; back to what config.toml had before ("default"); or on, when no shell
+    bar is Kantele's to change: off, with room kept for the shell's, while one is
+    chosen; back to what config.toml had before ("default"); or on, when no shell
     could start. wmd77 restarts to apply it (since 0.5.4 without running
     startup.sh again)."""
     if bar is None:
@@ -199,7 +199,7 @@ def _setup_wmd77(bar: str | None) -> list[str]:
             saved.parent.mkdir(parents=True, exist_ok=True)
             saved.write_text(json.dumps({k: settings.bar.get(k) for k in _WMD77_BAR_KEYS}) + "\n")
         settings.bar["enable"] = False
-        settings.bar["reserve_top"] = ATG_RESERVE_TOP
+        settings.bar["reserve_top"] = X11_RESERVE_TOP
     elif bar == "default":
         restore()
         saved.unlink(missing_ok=True)

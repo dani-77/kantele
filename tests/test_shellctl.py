@@ -111,8 +111,9 @@ class InstallCommandTest(unittest.TestCase):
             shellctl.install_command("fabric-d77")
 
     def test_every_shell_has_packages_on_both(self):
-        # ATG isn't in the AUR yet; every Wayland shell is on both.
-        self.assertEqual(set(shellctl.VOID_PACKAGES), set(shellctl.SHELLS))
+        # ATG isn't in the AUR yet and Hypocrisy isn't packaged; every Wayland
+        # shell is on both.
+        self.assertEqual(set(shellctl.VOID_PACKAGES), set(shellctl.SHELLS) - {"hypocrisy"})
         self.assertEqual(set(shellctl.ARCH_PACKAGES), set(shellctl.shells_for("wayland")))
 
     def test_atg_on_void_brings_quickshell_and_qsd77(self):
@@ -125,9 +126,15 @@ class InstallCommandTest(unittest.TestCase):
             shellctl.install_command("atg")
         self.assertIn("isn't packaged for Arch", str(raised.exception))
 
+    def test_hypocrisy_says_it_is_not_packaged(self):
+        for tools, distro in ((("xbps-install", "pkexec"), "Void"), (("pacman", "paru", "foot"), "Arch")):
+            with self.which(*tools), self.assertRaises(shellctl.CantInstall) as raised:
+                shellctl.install_command("hypocrisy")
+            self.assertIn(f"isn't packaged for {distro}", str(raised.exception))
+
     def test_every_shell_has_a_backend(self):
         self.assertEqual(set(shellctl.BACKEND), set(shellctl.SHELLS))
-        self.assertEqual(list(shellctl.shells_for("x11")), ["atg"])
+        self.assertEqual(list(shellctl.shells_for("x11")), ["atg", "hypocrisy"])
         self.assertNotIn("atg", shellctl.shells_for("wayland"))
 
 
@@ -247,6 +254,13 @@ class ChooseTest(unittest.TestCase):
         script.write_text("command -v kantele-shell >/dev/null && kantele-shell start ||\n"
                           "\tQT_QPA_PLATFORM=xcb qs -n -d -c atg\n")
         self.assertFalse(shellctl.startup_script_starts_a_shell(script))
+        for line in ("hypocrisy &", "exec hypocrisy", "/usr/bin/hypocrisy >/dev/null 2>&1 &",
+                     "sh -c 'hypocrisy'"):
+            script.write_text(line + "\n")
+            self.assertTrue(shellctl.startup_script_starts_a_shell(script), line)
+        for line in ("hypocrisy launcher toggle", "cat ~/.config/hypocrisy/notes"):
+            script.write_text(line + "\n")
+            self.assertFalse(shellctl.startup_script_starts_a_shell(script), line)
         script.write_text("# qs -n -d -c atg\ndunst &\n")
         self.assertFalse(shellctl.startup_script_starts_a_shell(script))
         self.assertFalse(shellctl.startup_script_starts_a_shell(self.home / "missing.sh"))

@@ -119,9 +119,10 @@ class Wmd77ShellTabTest(unittest.TestCase):
         self.addCleanup(page.deleteLater)
         return dict(page.parts)["Shell"]
 
-    def test_offers_atg_only(self):
+    def test_offers_the_x11_shells(self):
         tab = self.tab()
-        self.assertEqual([tab.combo.itemData(i) for i in range(tab.combo.count())], ["", "atg"])
+        self.assertEqual([tab.combo.itemData(i) for i in range(tab.combo.count())],
+                         ["", "atg", "hypocrisy"])
         self.assertEqual(tab.warning.text(), "")
 
     def test_atg_turns_the_bar_off_with_room_for_it(self):

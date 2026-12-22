@@ -18,17 +18,19 @@ SHELLS = {
     "helium-d77": "helium-d77",
     "frost-d77": "Frost",
     "atg": "ATG",
+    "hypocrisy": "Hypocrisy",
 }
 # The display server each shell runs on. Wayland compositors (wasp, spitfire,
 # whiplash) use the Wayland shells; X11 window managers (wmd77, whiplash's X11
-# backend) use ATG.
+# backend) use ATG or Hypocrisy.
 BACKEND = {"utumno": "wayland", "fabric-d77": "wayland", "helium-d77": "wayland",
-           "frost-d77": "wayland", "atg": "x11"}
+           "frost-d77": "wayland", "atg": "x11", "hypocrisy": "x11"}
 BACKENDS_ORDER = ("wayland", "x11")
 KEEP_SECONDS = 15
 
 # What to install for each shell. On Void the shell packages leave quickshell out
 # on purpose, so it doesn't hold back system upgrades; on Arch they depend on it.
+# Hypocrisy isn't packaged yet.
 VOID_PACKAGES = {
     "utumno": ["quickshell", "qsd77", "utumno"],
     "fabric-d77": ["fabric-d77"],
@@ -69,6 +71,9 @@ _STARTS_SHELL = re.compile(
     r"""qsd77["',\s]+run|\bqs["',\s]+-c\b|\bfabric-d77\b(?!-signal)|\bhelium-shell\b|\bfrost["',\s]+run\b"""
     # ATG as whiplash-session and wmd77's startup.sh start it: qs -n -d -c atg
     r"""|\bqs\b(?:\s+-\S+)*\s+(?:-c|--config)[\s=]atg\b"""
+    # Hypocrisy alone; with a word after it (`hypocrisy launcher toggle`), it only
+    # sends a command to the running one.
+    r"""|(?:^|[\s"'/;&|(])hypocrisy(?=["')]*\s*(?:$|[;&|<>,}\]]|\d>))"""
     # pmMac (not one of Kantele's shells): `pmmac run`, or loading its
     # spitfire-pmmac.lua, which starts it.
     + "|" + PMMAC_START.pattern)
@@ -86,6 +91,8 @@ def installed(shell: str) -> bool:
     if shell == "atg":
         return (Path("/usr/share/quickshell/atg/shell.qml").is_file()
                 and bool(shutil.which("qs") and shutil.which("qsd77")))
+    if shell == "hypocrisy":
+        return bool(shutil.which("hypocrisy"))
     return False
 
 
@@ -93,6 +100,8 @@ def install_command(shell: str) -> list[str]:
     """The command that installs `shell` here. On Void, pkexec asks for the password.
     On Arch, the AUR helper asks its own questions, so it gets a terminal."""
     if shutil.which("xbps-install"):
+        if shell not in VOID_PACKAGES:
+            raise CantInstall(f"{SHELLS[shell]} isn't packaged for Void yet.")
         if not shutil.which("pkexec"):
             raise CantInstall("Installing needs pkexec (polkit).")
         return ["pkexec", "xbps-install", "-Sy", *VOID_PACKAGES[shell]]

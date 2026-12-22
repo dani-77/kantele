@@ -311,15 +311,15 @@ class ShellTab(QWidget):
         lay.addLayout(row)
 
         if profile == "x11" and self.wm == "wmd77":
-            note = ("ATG is the X11 shell. With nothing chosen here, wmd77 keeps its own bar. "
-                    "Applying starts ATG, turns wmd77's bar off and keeps room for ATG at the "
-                    "top; wmd77 restarts to apply that. If you don't confirm within "
-                    f"{shellctl.KEEP_SECONDS} seconds, the previous shell comes back.")
+            note = ("ATG and Hypocrisy are the X11 shells. With nothing chosen here, wmd77 keeps "
+                    "its own bar. Applying starts the shell, turns wmd77's bar off and keeps "
+                    "room for the shell's at the top; wmd77 restarts to apply that. If you "
+                    f"don't confirm within {shellctl.KEEP_SECONDS} seconds, the previous shell comes back.")
         elif profile == "x11":
-            note = ("ATG is the X11 shell, and it reserves its own room at the top. With "
-                    f"nothing chosen here, {self.wm} keeps what it came with. If you don't "
-                    f"confirm within {shellctl.KEEP_SECONDS} seconds, the previous shell "
-                    "comes back.")
+            note = ("ATG and Hypocrisy are the X11 shells. ATG reserves its own room at the "
+                    "top; Hypocrisy doesn't yet, so windows cover its bar here. With nothing "
+                    f"chosen, {self.wm} keeps what it came with. If you don't confirm within "
+                    f"{shellctl.KEEP_SECONDS} seconds, the previous shell comes back.")
         else:
             note = ("With nothing chosen here, the compositor keeps what it came with. "
                     "Applying stops the current shell and turns the built-in bar off. If you "
